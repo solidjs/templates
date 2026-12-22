@@ -1,19 +1,25 @@
-import { Counter } from "./components/Counter.rx"
-import { Guestbook } from "./components/Guestbook.rx"
-import { UserCard } from "./components/UserCard.rx"
+import { createRouter } from "./router"
+import { Layout } from "./pages/Layout.rx"
+import { Home } from "./pages/Home.rx"
+import { User } from "./pages/User.rx"
+import { NotFound } from "./pages/NotFound.rx"
+
+Router = createRouter({
+  routes: [
+    {
+      path: "/",
+      component: Layout,
+      children: [
+        { path: "/", component: Home },
+        { path: "/users/:id", component: User },
+        { path: "*", component: NotFound },
+      ],
+    },
+  ],
+})
 
 export default component App() {
-  <main>
-    <img src="/logo.svg" class="logo" alt="Solid logo" />
-    <h1>Hello ReactiveScript!</h1>
-    <Counter />
-    <Guestbook />
-    <UserCard />
-    <p>
-      Edit <code>src/components/Counter.rx</code> and save to reload.
-    </p>
-    <a href="https://reactivescript.dev/" target="_blank" rel="noopener noreferrer">
-      Learn ReactiveScript
-    </a>
-  </main>
+  {errored fallback(e) { <p>Something went wrong: {e.message}</p> } {
+    <Router />
+  }}
 }

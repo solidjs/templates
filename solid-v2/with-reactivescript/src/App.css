@@ -7,8 +7,12 @@ body {
   text-align: center;
 }
 
-
-
+nav {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1rem;
+}
 
 main {
   padding: 3rem 1rem;
@@ -22,6 +26,7 @@ main {
 
 /* Component styles live in each .rx component's scoped <style> block. */
 
+nav a,
 main a {
   color: #1d5f91;
   font-weight: 600;
@@ -31,8 +36,15 @@ main a {
   transition: color 150ms ease;
 }
 
+nav a:hover,
 main a:hover {
   color: #123f63;
+}
+
+/* The router marks links to the current page; no link component needed. */
+a[aria-current='page'] {
+  color: #18181b;
+  text-decoration: none;
 }
 
 a:focus-visible {

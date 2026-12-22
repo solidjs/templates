@@ -1,0 +1,3 @@
+export type RouteDefinition = { path?: string; component?: Component; children?: RouteDefinition[] inside component }
+export pure fn createRouter(config: { routes: RouteDefinition[] }): Component
+export pure fn useParams(): Record<string, string | undefined> instantiates

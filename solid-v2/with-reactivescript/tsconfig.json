@@ -20,6 +20,5 @@
     "types": ["vite/client"]
   },
   // rx-tsc type checks the .rx modules it finds here, beside the .ts ones.
-  "include": ["src", "vite.config.ts", "vitest-setup.ts"],
-  "exclude": ["src/**/*.d.rx"]
+  "include": ["src", "vite.config.ts", "vitest-setup.ts"]
 }

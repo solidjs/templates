@@ -1,10 +1,10 @@
 ## Solid `with-reactivescript` template (experimental)
 
-A small Solid 2.0 app written in [ReactiveScript](https://reactivescript.dev/): a counter, a guestbook, and a user card that loads data with loading and error regions. The `.rx` modules compile to plain Solid 2.0 at build time.
+A small Solid 2.0 app written in [ReactiveScript](https://reactivescript.dev/): a home page with a counter and a guestbook, and a user page that loads data from its route param with loading and error regions. Routing is [`@solidjs/router`](https://github.com/solidjs/solid-router). The `.rx` modules compile to plain Solid 2.0 at build time.
 
 ReactiveScript is experimental (0.x). It follows Solid 2.0's release candidates, so expect breaking changes until Solid 2.0 is final. Treat this template as a preview of the language, not a stability contract.
 
-**Deployment contract:** `vite build` emits a purely static site to `dist`; deploy it to any static host. There is no server and no `start` script.
+**Deployment contract:** `vite build` emits a purely static site to `dist`; deploy it to any static host that serves `index.html` for unknown paths, so that a URL such as `/users/1` can be opened directly. There is no server and no `start` script.
 
 ## What ReactiveScript is
 
@@ -15,7 +15,7 @@ ReactiveScript is TypeScript's expressions and JSX plus a few reactive forms spe
 - `user = await fetchUser(id)` is async data: re-asked whenever `id` changes, with stale answers dropped.
 - Control flow and boundaries are braced: `{if c { … } else { … }}`, `{for x in xs { … }}`, `{loading fallback { … } { … }}`, `{errored fallback(e) { … } { … }}`.
 
-Shape mistakes that Solid's dev runtime warns about at run time are build errors here. Each one names the rule it enforces and the fix. Leave the `loading` region out of `src/components/UserCard.rx` and `vite build` fails with `ASYNC_OUTSIDE_LOADING_BOUNDARY`; write `milestone := 1` in `Counter.rx` and it fails with `WRITE_TO_NON_SOURCE`. The checks are static only, and the compiled code adds nothing at run time beyond Solid.
+Shape mistakes that Solid's dev runtime warns about at run time are build errors here. Each one names the rule it enforces and the fix. Leave the `loading` region out of `src/pages/User.rx` and `vite build` fails with `ASYNC_OUTSIDE_LOADING_BOUNDARY`; write `milestone := 1` in `Counter.rx` and it fails with `WRITE_TO_NON_SOURCE`. The checks are static only, and the compiled code adds nothing at run time beyond Solid.
 
 The language fits on one page: `node_modules/@reactivescript/compiler/guide/language.md`, then `async.md` for talking to a server. `diagnostics.md` in the same folder explains every error code.
 
@@ -27,16 +27,18 @@ The language fits on one page: `node_modules/@reactivescript/compiler/guide/lang
 
 ## What the `.rx` files show
 
-- **`src/App.rx`** is the entry: its default component is what the runtime mounts.
+- **`src/App.rx`** is the entry: its default component is what the runtime mounts. It makes the router, `Router = createRouter({ routes })`, and applies it as `<Router />`. A route names its page as a `component`, and the compiler checks each page as if it were applied there. The router is JavaScript, which may throw, so an `errored` region wraps it.
+- **`src/pages/Layout.rx`** is the layout route: the matched page renders as its `props.children`. Links are plain `<a href>`; the router handles their clicks and sets `aria-current` on the current one.
+- **`src/router.ts` with `src/router.d.rx`**: `@solidjs/router` ships no `.rx` declarations, so the app re-exports what it uses and declares it beside. To use another export, such as `useNavigate`, add it to both files.
 - **`src/components/Counter.rx`** shows a `source`, an equation over a prop (`milestone = props.milestone ?? 5`), an `if` block, and a scoped `<style>`.
 - **`src/components/Guestbook.rx`** shows a functional write (`guests := gs => [...gs, next]`), a `for` block, and a module-level constant.
-- **`src/components/UserCard.rx`** shows an `await` in an equation, wrapped in `errored` and `loading` regions. While the next user loads, the card keeps showing the last one: the heading reads ahead with `latest id`, and `pending? user` dims the stale row. User 4 does not exist, so "Next user" from user 3 shows the failure in the `errored` region.
+- **`src/pages/User.rx`** shows an `await` in an equation over a route param (`user = await fetchUser(params.id ?? "")`), wrapped in `errored` and `loading` regions. While the next user loads, the page keeps showing the last one: the heading reads ahead with `latest params.id`, and `pending? user` dims the stale row. User 4 does not exist, so its link shows the failure in the `errored` region.
 - **`src/users.ts` with `src/users.d.rx`**: `.rx` sees a JavaScript module through a declaration file beside it. `pure fn fetchUser` says the function is safe to call from an equation, and `rejects(NotFound)` names the error class it can fail with. Swap the body of `fetchUser` for a real `fetch()`.
 
 ## What stays `.ts`
 
-- **`src/main.ts`** and **`src/App.test.ts`**: JavaScript mounts the program. Both carry a `@ts-expect-error` on the `App.rx` import, because the `rx-tsc` projection of an entry has no default export yet. Remove it once a ReactiveScript release projects one.
-- **`src/users.ts`**, **`vite.config.ts`**, **`vitest-setup.ts`**.
+- **`src/main.ts`** and **`src/App.test.ts`**: JavaScript mounts the program.
+- **`src/router.ts`**, **`src/users.ts`**, **`vite.config.ts`**, **`vitest-setup.ts`**.
 
 ## Editor setup
 
@@ -45,17 +47,15 @@ The language fits on one page: `node_modules/@reactivescript/compiler/guide/lang
 
 ## Type checking and linting
 
-`pnpm typecheck` runs `rx-tsc --noEmit`, which is `tsc` with the `.rx` modules in the program. It reports TypeScript's errors on the `.rx` source and then the checker's errors with their rules. Vite compiles `.rx` without type-checking it, as it does `.ts`, so run this in CI. `tsconfig.json` excludes `src/**/*.d.rx`, because `rx-tsc` 0.3.1 crashes on a declaration file in its program.
+`pnpm typecheck` runs `rx-tsc --noEmit`, which is `tsc` with the `.rx` modules in the program. It reports TypeScript's errors on the `.rx` source and then the checker's errors with their rules. Vite compiles `.rx` without type-checking it, as it does `.ts`, so run this in CI.
 
 oxlint cannot parse `.rx`, so `oxlint.config.ts` ignores those files; `pnpm lint` covers the `.ts` files. The checker is the `.rx` linter.
 
 ## Known limits
 
-- **Styles in dev:** an edit to a `<style>` block in a component other than `App.rx` does not show until you restart `vite`. The program's stylesheet is attached to the entry, and the dev server refreshes only the CSS of the file you edited. Production builds are correct.
-- **No Vitest module cache:** `vite.config.ts` sets `test.fsModuleCache: false`. With the cache on, a cached `App.rx` skips the program build, so the first run after editing another `.rx` module fails with "imported as an .rx dependency, but no program built so far contains it".
-- **Edits reload the page:** an `.rx` edit in dev does a full page reload, so component state resets.
+- **Edits to the entry reload the page:** an edit to `App.rx` does a full page reload, so component state resets. Other `.rx` modules update in place.
 - **Browser globals** (`console`, `document`, `window`) are not in scope in `.rx`. Bring JavaScript in through an import from a `.ts` or `.js` module.
-- **No router integration yet:** a `.rx` program owns its whole view. This template is client-only; ReactiveScript's streamed SSR is not wired up here.
+- **Client only:** ReactiveScript's streamed SSR is not wired up here.
 - **TypeScript only:** there is no JavaScript flavor of this template.
 
 ## Usage
