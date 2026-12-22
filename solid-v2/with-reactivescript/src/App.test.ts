@@ -1,19 +1,24 @@
 import { createApp } from '@reactivescript/runtime';
 import { flush } from 'solid-js';
 import { afterEach, describe, expect, test } from 'vitest';
-// @ts-expect-error rx-tsc's projection of App.rx has no default export yet
 import main from './App.rx';
 
 const disposers: (() => void)[] = [];
 
-function mount() {
+function mount(path = '/') {
+  // The router reads the URL when it mounts.
+  window.history.replaceState(null, '', path);
   const root = document.createElement('div');
   document.body.append(root);
   const app = createApp({ root });
   disposers.push(app.mount(main(app)));
   const button = (label: RegExp) =>
-    [...root.querySelectorAll('button')].find((b) => label.test(b.textContent ?? ''))!;
-  return { root, button };
+    [...root.querySelectorAll('button')].find((b) =>
+      label.test(b.textContent ?? ''),
+    )!;
+  const link = (label: string) =>
+    [...root.querySelectorAll('a')].find((a) => a.textContent === label)!;
+  return { root, button, link };
 }
 
 afterEach(() => {
@@ -42,17 +47,38 @@ describe('<App />', () => {
     button(/Sign/).click();
     flush();
     expect(root).not.toHaveTextContent('No signatures yet');
-    expect([...root.querySelectorAll('li.entry')].map((li) => li.textContent)).toEqual(['Ada', 'Grace']);
+    expect(
+      [...root.querySelectorAll('li.entry')].map((li) => li.textContent),
+    ).toEqual(['Ada', 'Grace']);
   });
 
-  test('the user card loads, then shows a failure in its errored region', async () => {
-    const { root, button } = mount();
+  test('links navigate between pages without a reload', async () => {
+    const { root, link } = mount();
+    expect(root).toHaveTextContent('Hello ReactiveScript!');
+    link('Users').click();
+    await expect.poll(() => root.textContent).toContain('Ada Lovelace');
+    expect(window.location.pathname).toBe('/users/1');
+    expect(root).not.toHaveTextContent('Hello ReactiveScript!');
+    link('Home').click();
+    await expect
+      .poll(() => root.textContent)
+      .toContain('Hello ReactiveScript!');
+    expect(window.location.pathname).toBe('/');
+  });
+
+  test('a user page follows its route param, then shows a failure in its errored region', async () => {
+    const { root, link } = mount('/users/1');
     expect(root).toHaveTextContent('Loading…');
     await expect.poll(() => root.textContent).toContain('Ada Lovelace');
-    for (let i = 0; i < 3; i++) {
-      button(/Next/).click();
-      flush();
-    }
+    link('User 2').click();
+    await expect.poll(() => root.textContent).toContain('Grace Hopper');
+    expect(root).not.toHaveTextContent('Ada Lovelace');
+    link('User 4').click();
     await expect.poll(() => root.textContent).toContain('No user with id 4');
+  });
+
+  test('an unknown URL shows the not-found page', () => {
+    const { root } = mount('/nope');
+    expect(root).toHaveTextContent('Page not found');
   });
 });

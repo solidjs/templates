@@ -1,0 +1,7 @@
+export component Layout(props) {
+  <nav>
+    <a href="/">Home</a>
+    <a href="/users/1">Users</a>
+  </nav>
+  <main>{props.children}</main>
+}

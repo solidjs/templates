@@ -108,7 +108,7 @@ Also:
 
 ## ReactiveScript modules (`.rx`)
 
-This template authors the app in experimental [ReactiveScript](https://reactivescript.dev/): `src/App.rx` and `src/components/*.rx`. A `.rx` module compiles to plain Solid 2.0, but you write the reactive forms as language, not as Solid's API calls, so most of the primer above describes what the compiler emits, not what you type. Rules for `.rx`:
+This template authors the app in experimental [ReactiveScript](https://reactivescript.dev/): `src/App.rx`, `src/pages/*.rx` and `src/components/*.rx`. A `.rx` module compiles to plain Solid 2.0, but you write the reactive forms as language, not as Solid's API calls, so most of the primer above describes what the compiler emits, not what you type. Rules for `.rx`:
 
 - State is `source x := 0`; a value derived from others is an equation, `y = x * 2` (no `createSignal`/`createMemo`). Read both without a call: `{x}`, not `{x()}`.
 - Only a source is written, with `:=`, and only in imperative code: an event handler, an `action`, an `effect` apply block. A functional write is `xs := old => [...old, v]`.
@@ -118,5 +118,6 @@ This template authors the app in experimental [ReactiveScript](https://reactives
 - One `<style>` per component, at the top level of its view; it is scoped to that component.
 - Browser globals (`console`, `document`, `window`) are not in scope in `.rx`; bring JS in through an import.
 - JavaScript imports only an entry module, whose default component the runtime mounts: `createApp({ root }).mount(main(app))` in `src/main.ts`. Other `.rx` modules import each other with the extension spelled out.
+- Routes are the table in `src/App.rx`: `Router = createRouter({ routes: [{ path, component: Page }] })`, applied as `<Router />` in the same module. Links are plain `<a href>`; there is no link component. Import router functions from `src/router.ts`, never from `@solidjs/router` directly, and declare each one in `src/router.d.rx`. A component is a value only in the route table or on a prop typed `Component`; anywhere else it is `COMPONENT_AS_VALUE`.
 - Every build runs the checker; its errors name a rule and a fix, explained in `node_modules/@reactivescript/compiler/guide/diagnostics.md`. The language is in `node_modules/@reactivescript/compiler/guide/` (`language.md` first, then `async.md`).
 - Type checking: `pnpm typecheck` (`rx-tsc`). oxlint skips `.rx` files.
