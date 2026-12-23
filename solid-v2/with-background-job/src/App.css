@@ -1,0 +1,39 @@
+body {
+  font:
+    1.1rem/1.55 system-ui,
+    sans-serif;
+  color: #162943;
+  background: #f6f9fc;
+}
+
+main {
+  max-width: 34rem;
+  margin: 12vh auto;
+  padding: 1.5rem;
+}
+
+form {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  align-items: end;
+}
+
+input,
+button {
+  display: block;
+  font: inherit;
+  padding: 0.6rem 1rem;
+  border: 1px solid #627b94;
+  border-radius: 0.4rem;
+}
+
+button {
+  background: #205b98;
+  color: white;
+  cursor: pointer;
+}
+
+a {
+  color: #124f91;
+}
