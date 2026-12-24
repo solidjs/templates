@@ -1,0 +1,38 @@
+{
+  "name": "example-with-background-job",
+  "version": "0.0.0",
+  "description": "Save a monthly CSV request in Solid and finish it in a separate Node process.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "start": "node start.mjs",
+    "test": "vitest",
+    "test:export": "node --test test/export.mjs",
+    "lint": "oxlint src",
+    "setup:worker": "primitive-first-worker --init",
+    "worker": "cd first-export && node worker.mjs work-next"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@primitivesystemsdev/first-worker": "0.1.1",
+    "@solidjs/diagnostics": "^2.0.0",
+    "@solidjs/testing-library": "^1.0.0-rc.2",
+    "@solidjs/vite-plugin": "^3.0.0",
+    "@testing-library/jest-dom": "^7.0.0",
+    "@types/node": "^26.6.6",
+    "eslint-plugin-solid": "~0.20.0",
+    "jsdom": "^31.0.0",
+    "oxlint": "~1.92.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.0"
+  },
+  "dependencies": {
+    "@solidjs/web": "^2.0.0",
+    "solid-js": "^2.0.0"
+  },
+  "engines": {
+    "node": ">=24.20.0 <25"
+  }
+}

@@ -32,6 +32,8 @@ $ cd my-solid-project
 $ npm install # or pnpm install or yarn install
 ```
 
+Use [`with-background-job`](./solid-v2/with-background-job) for a Node app that saves a monthly CSV request and finishes it in a separate process. The template uses local SQLite and requires Node 24.20+ on the 24.x line.
+
 ## Solid 1.0 templates
 
 ```bash
