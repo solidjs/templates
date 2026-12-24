@@ -70,9 +70,22 @@ const middleware: StartMiddleware = async ({ request }, next) => {
         'Content-Disposition': `attachment; filename="report-${month}.csv"`,
       },
     });
-  } catch {
-    // Never return the CLI's stderr (which can include a local path or ID).
-    return empty(save ? 503 : 404);
+  } catch (error) {
+    if (save) return empty(503);
+    // Only the pinned worker's explicit missing-ID reply means no export.
+    // A locked database or unavailable worker tells us nothing about the ID.
+    if (
+      error instanceof Error &&
+      'stderr' in error &&
+      Buffer.isBuffer(error.stderr) &&
+      error.stderr.toString() ===
+        `Failed: No export has the ID ${id}. Save it with request first.\n`
+    )
+      return empty(404);
+    return new Response('Could not read the export. Retry this download.', {
+      status: 503,
+      headers,
+    });
   }
 };
 

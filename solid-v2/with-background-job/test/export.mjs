@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  renameSync,
+  rmSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -46,6 +52,16 @@ test('one request survives a lost reply and a separate worker process', async (t
   assert.deepEqual(await (await ask(owner)).json(), { rows: 100000 });
   assert.equal(work().status, 'idle');
   assert.equal((await ask(await visit(), 'GET')).status, 404);
+  // The export still exists while the worker is unavailable.
+  renameSync('first-export/worker.mjs', 'first-export/paused.mjs');
+  const unavailable = await ask(owner, 'GET');
+  assert.equal(unavailable.status, 503);
+  assert.equal(
+    await unavailable.text(),
+    'Could not read the export. Retry this download.',
+  );
+  renameSync('first-export/paused.mjs', 'first-export/worker.mjs');
+
   const csv = await ask(owner, 'GET');
   assert.equal(csv.status, 200);
   const lines = (await csv.text()).trimEnd().split('\n');
